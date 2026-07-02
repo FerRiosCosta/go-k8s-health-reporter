@@ -1,0 +1,28 @@
+# memory-hog.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: memory-hog
+  namespace: default
+spec:
+  # restartPolicy: Always ensures Kubernetes keeps restarting after each
+  # OOMKill — driving the pod into CrashLoopBackOff.
+  restartPolicy: Always
+  containers:
+  - name: hog
+    image: python:3.12-alpine
+    command: ["python3", "-c"]
+    args:
+    - |
+      import time
+      # bytearray allocates 100MB and holds it in physical memory.
+      # The moment this runs, usage exceeds the 10Mi limit
+      # and the OOM killer fires immediately.
+      data = bytearray(100 * 1024 * 1024)
+      print("allocated 100MB, holding...", flush=True)
+      time.sleep(3600)
+    resources:
+      requests:
+        memory: "10Mi"
+      limits:
+        memory: "10Mi"
